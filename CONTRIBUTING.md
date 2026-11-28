@@ -13,6 +13,11 @@ you're adding or changing a resource, it's the single reference for that.
   or blocked on something like missing test hardware). This avoids duplicate
   work and lets us agree on the shape of the change before you write it.
 
+- **Issues written with AI:** if an AI agent (Claude Code, Copilot, etc.)
+  helped you write an issue, have it open the pull request that fixes it too,
+  and link them (`Closes #N`, or `Refs #N` for a partial fix). Say in the issue
+  that AI was used. See [`AGENTS.md`](AGENTS.md).
+
 ## Development setup
 
 Toolchain versions are pinned in [`.tool-versions`](.tool-versions); with

@@ -885,6 +885,26 @@ func newMockController(t *testing.T, opts ...mockOption) *httptest.Server {
 			if in["vlanSetting"] == nil {
 				in["vlanSetting"] = map[string]any{"mode": 0, "customConfig": map[string]any{}}
 			}
+			// Controller 6.3.0.111 (issue #90): a create that omits any of
+			// these fails with a bare -1001 or "<field> should not be null".
+			ps, _ := in["pskSetting"].(map[string]any)
+			for _, key := range []string{"wlanScheduleEnable", "macFilterEnable", "pmfMode"} {
+				if in[key] == nil {
+					writeEnvelope(w, -1001, key+" should not be null", nil)
+					return
+				}
+			}
+			for _, key := range []string{"versionPsk", "encryptionPsk", "gikRekeyPskEnable"} {
+				if ps == nil || ps[key] == nil {
+					writeEnvelope(w, -1001, "Invalid request parameters.", nil)
+					return
+				}
+			}
+			// Issue #90: the controller stores vlanId 0 for an untagged SSID,
+			// whatever the request carried.
+			if vlanEnable, _ := in["vlanEnable"].(bool); !vlanEnable {
+				in["vlanId"] = float64(0)
+			}
 			// Confirmed live (6.3.0.111, issue #87): an omitted deviceType is
 			// filled in as 3 (APs and gateway).
 			if in["deviceType"] == nil {

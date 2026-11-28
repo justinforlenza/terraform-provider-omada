@@ -235,6 +235,45 @@ resource "omada_wireless_network" "guest" {
 	})
 }
 
+// A minimal SSID (no optional attributes) must create on controller 6.3, which
+// rejects a payload missing the UI's create-defaults, and an untagged one must
+// not trip "inconsistent result after apply" on vlan_id (issue #90).
+func TestAccWirelessNetworkResourceMinimal(t *testing.T) {
+	srv := newMockController(t)
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testProviderConfig(srv.URL) + `
+resource "omada_wireless_network" "home" {
+  wlan_group_id = "grp-default"
+  name          = "home"
+  psk           = "supersecret"
+}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("omada_wireless_network.home", "vlan_id", "0"),
+					resource.TestCheckResourceAttr("omada_wireless_network.home", "pmf_mode", "2"),
+					resource.TestCheckResourceAttr("omada_wireless_network.home", "psk_version", "4"),
+					resource.TestCheckResourceAttr("omada_wireless_network.home", "psk_encryption", "3"),
+					resource.TestCheckResourceAttr("omada_wireless_network.home", "multicast_channel_util", "100"),
+					resource.TestCheckResourceAttr("omada_wireless_network.home", "multicast_enable", "true"),
+					resource.TestCheckResourceAttr("omada_wireless_network.home", "wlan_schedule_enable", "false"),
+				),
+			},
+			{ // a second plan shows no drift from the create-defaults
+				Config: testProviderConfig(srv.URL) + `
+resource "omada_wireless_network" "home" {
+  wlan_group_id = "grp-default"
+  name          = "home"
+  psk           = "supersecret"
+}`,
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
 // device_type is sent on create (issue #87), is read back on import, defaults
 // to whatever the controller picks when omitted without causing a diff, and
 // forces replacement when changed.
