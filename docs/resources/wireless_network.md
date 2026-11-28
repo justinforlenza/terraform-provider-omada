@@ -80,7 +80,7 @@ resource "omada_wireless_network" "iot" {
 - `ssid_rate_limit_down_enable` (Boolean) SSID-wide download rate limit.
 - `ssid_rate_limit_up_enable` (Boolean) SSID-wide upload rate limit.
 - `vlan_enable` (Boolean) Whether the SSID is tagged to a VLAN.
-- `vlan_id` (Number) VLAN ID when vlan_enable is true. Must match the VLAN ID configured on `lan_network_id`.
+- `vlan_id` (Number) VLAN ID when vlan_enable is true. Must match the VLAN ID configured on `lan_network_id`. When omitted on create, defaults to `1` if `vlan_enable` is true and `0` (untagged) otherwise.
 - `wan_access` (Boolean) Allow WAN access from this SSID.
 - `wlan_schedule_enable` (Boolean) SSID schedule.
 

@@ -9,6 +9,8 @@ this template mirrors its checklist so the essentials aren't missed.
 
 Closes #
 
+<!-- Use `Refs #N` instead if this fixes only part of the issue. If an AI wrote the issue, an AI-written PR should accompany it (see AGENTS.md). -->
+
 ## How was this verified?
 
 <!--

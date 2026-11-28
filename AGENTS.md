@@ -77,6 +77,24 @@ make fmt       # gofmt -s -w
 - Struct field mappings flagged "provisional" in `internal/omada/` must be
   confirmed against a live controller before they're relied on.
 
+## Issues written with AI come with a PR
+
+If an AI agent writes or files an issue (a bug report or a feature request), it
+must also open a pull request that fixes it, in the same session, unless it
+cannot (see below):
+
+- Put the issue and its PR together: branch from `main`, implement the fix with
+  mock coverage and an acceptance test, run `make docs`, and open the PR with
+  `Closes #<issue>` — or `Refs #<issue>` if the PR covers only part of it.
+- If the fix needs a decision from a maintainer, hardware or a controller you
+  can't reach, say so in the issue and still open a draft PR with whatever part
+  you could finish.
+- Mark AI authorship in the issue body ("Written with Claude", etc.) so
+  maintainers know what to expect, as in #87.
+- Don't open an AI-written issue as a way to hand work off. An issue that needs
+  no code change (a question, a docs gap) is the exception; a docs fix is still
+  a PR.
+
 ## CRITICAL Security Rules
 
 - **DON'T** commit controller credentials, `.env*` (except `.env.example`), or any

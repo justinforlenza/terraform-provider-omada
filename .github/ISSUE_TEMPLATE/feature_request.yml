@@ -10,6 +10,10 @@ body:
         there may be a documented reason it's blocked (missing hardware,
         controller limitation, etc).
 
+        **If an AI agent helped write this issue, please have it open the pull
+        request that implements it too** and say in the issue that AI was used
+        (see [`AGENTS.md`](../../AGENTS.md)).
+
   - type: textarea
     id: what
     attributes:

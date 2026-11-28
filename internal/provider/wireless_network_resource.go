@@ -126,7 +126,16 @@ func (r *wirelessResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"broadcast":   schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true), MarkdownDescription: "Whether the SSID is broadcast (visible)."},
 			"vlan_enable": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Whether the SSID is tagged to a VLAN."},
-			"vlan_id":     schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(1), MarkdownDescription: "VLAN ID when vlan_enable is true. Must match the VLAN ID configured on `lan_network_id`."},
+			"vlan_id": schema.Int64Attribute{
+				Optional:      true,
+				Computed:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+				// No schema default: the controller stores 0 for an untagged SSID,
+				// so a fixed default of 1 made every untagged create fail with
+				// "inconsistent result after apply". Create picks 1 when
+				// vlan_enable is true and 0 otherwise.
+				MarkdownDescription: "VLAN ID when vlan_enable is true. Must match the VLAN ID configured on `lan_network_id`. When omitted on create, defaults to `1` if `vlan_enable` is true and `0` (untagged) otherwise.",
+			},
 			// Required whenever vlan_enable is true: the controller binds an
 			// SSID's VLAN tag to a specific omada_network, not a bare number.
 			// Without it, create fails "-1001 Invalid request parameters"
@@ -404,6 +413,45 @@ func (r *wirelessResource) apply(w *omada.WirelessNetwork, m *wirelessResourceMo
 	}
 }
 
+// applyCreateDefaults fills every attribute the user left unset with the value
+// the controller's own UI sends for a new WPA-Personal SSID. Controller 6.3
+// rejects a create that omits them ("-1001 Invalid request parameters"). These
+// are applied on create only, never as schema defaults, so an adopted or
+// imported SSID keeps whatever the controller holds.
+func applyCreateDefaults(m *wirelessResourceModel) {
+	b := func(v *types.Bool, d bool) {
+		if v.IsNull() || v.IsUnknown() {
+			*v = types.BoolValue(d)
+		}
+	}
+	i := func(v *types.Int64, d int64) {
+		if v.IsNull() || v.IsUnknown() {
+			*v = types.Int64Value(d)
+		}
+	}
+	if m.VLANID.IsNull() || m.VLANID.IsUnknown() {
+		if m.VLANEnable.ValueBool() {
+			m.VLANID = types.Int64Value(1)
+		} else {
+			m.VLANID = types.Int64Value(0)
+		}
+	}
+	i(&m.PMFMode, 2)
+	i(&m.PSKVersion, 4)
+	i(&m.PSKEncryption, 3)
+	i(&m.MulticastChannelUtil, 100)
+	for _, v := range []*types.Bool{
+		&m.PSKGikRekey, &m.WLANScheduleEnable, &m.HidePwd, &m.PortalEnable,
+		&m.MacFilterEnable, &m.AccessEnable, &m.Enable11r, &m.ProhibitWifiShare,
+		&m.MulticastFilter,
+	} {
+		b(v, false)
+	}
+	for _, v := range []*types.Bool{&m.MulticastEnable, &m.MulticastArpCast, &m.MulticastIPv6Cast} {
+		b(v, true)
+	}
+}
+
 func (r *wirelessResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan, cfg wirelessResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -427,6 +475,7 @@ func (r *wirelessResource) Create(ctx context.Context, req resource.CreateReques
 				"back to.")
 		return
 	}
+	applyCreateDefaults(&plan)
 	siteID, err := r.data.client.ResolveSiteID(ctx, r.siteName(plan))
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to resolve site", err.Error())

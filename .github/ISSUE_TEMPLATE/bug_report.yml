@@ -9,6 +9,10 @@ body:
         Omada controller's undocumented web UI API, so controller behaviour and
         firmware version matter a lot — please fill in as much as you can.
 
+        **If an AI agent helped write this issue, please have it open the pull
+        request that fixes it too** and say in the issue that AI was used
+        (see [`AGENTS.md`](../../AGENTS.md)).
+
   - type: input
     id: provider-version
     attributes:
